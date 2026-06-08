@@ -1,0 +1,39 @@
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# IDE / 工具目录
+.idea/
+.vscode/
+.claude/
+.claudian/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Python（remove-bg.py 可能用到）
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 生图产物 / 调试输出（不入库）
+output/
+out/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.svg
+*.html
+*.xlsx
+*.prompt.txt
+
+# Skill 打包产物
+skill.manifest
+skill.sig
+
+# 环境文件
+.env
+.env.local
