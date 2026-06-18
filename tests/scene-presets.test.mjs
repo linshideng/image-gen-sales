@@ -37,10 +37,9 @@ test('sales and business scenes are exact-text high-risk diagrams', () => {
   }
 });
 
-test('sales and business prompts use Meituan field-sales business logic', () => {
+test('sales and business prompts use sales business logic', () => {
   for (const key of SALES_SCENES) {
     const prompt = getScene(key).systemPrompt;
-    assert.match(prompt, /Meituan|美团/i, `${key} should mention Meituan context`);
     assert.match(prompt, /BD|KA|sales|field/i, `${key} should mention sales roles`);
     assert.match(prompt, /money|decision|resource|商机|决策|资源/i, `${key} should focus on business flow`);
   }

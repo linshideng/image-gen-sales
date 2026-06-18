@@ -39,7 +39,7 @@ sales-funnel / geo-battle-map / stage-gate / account-plan / customer-journey / s
 
 **对文字精度要求高的技术架构图 / 流程图 / 销售经营作战图，扩散模型不是最优解。**
 
-本 skill 默认仍用 Responses `image_generation` 出这类图（这是明确的设计选择），但如果你发现：
+本 skill 默认仍用后端生图 API 出这类图（这是明确的设计选择），但如果你发现：
 
 - 反复重生成文字还是出错，或
 - 这张图要正式对外、不容许任何文字错误，或
@@ -50,9 +50,9 @@ sales-funnel / geo-battle-map / stage-gate / account-plan / customer-journey / s
 - **Mermaid**：流程图、时序图、架构图，文本即图，适合嵌文档/版本管理。
 - **drawio**：复杂架构图、泳道图，可视化精确编辑。
 
-工作区内若有对应 skill（如 `drawio-generator`、`draw-io-km`、或 Mermaid 相关），优先调用它们处理强结构图，把 image_generation 留给"要好看、文字不多"的场景。
+工作区内若有对应 skill（如 `drawio-generator` 或 Mermaid 相关），优先调用它们处理强结构图，把生图 API 留给"要好看、文字不多"的场景。
 
-判断口诀：**要好看 → image_generation；要文字一个不能错 → Mermaid/drawio。**
+判断口诀：**要好看 → 生图 API；要文字一个不能错 → Mermaid/drawio。**
 
 ## 失败兜底
 

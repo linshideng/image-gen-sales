@@ -58,7 +58,7 @@
 
 ## 销售 / 经营作战场景
 
-这组场景面向美团销售、BD、KA、城市/区域销售管理者。它们默认都是 `needsExactText=true` 和 `highRisk=true`，因为必须核对客户分层、阶段门槛、指标、归因和动作建议。
+这组场景面向电商销售、BD、KA、城市/区域销售管理者。它们默认都是 `needsExactText=true` 和 `highRisk=true`，因为必须核对客户分层、阶段门槛、指标、归因和动作建议。
 
 ### sales-funnel —— 销售漏斗图 ⚠️ 强结构
 

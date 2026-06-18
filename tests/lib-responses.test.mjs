@@ -2,55 +2,50 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  RESPONSES_MODEL,
-  buildResponsesImageRequest,
-  extractResponsesImagePayload,
+  getActiveBackend,
+  BACKENDS,
   normalizeSize,
   resolveOutputPath,
 } from '../scripts/lib.mjs';
 
-test('buildResponsesImageRequest creates a gpt-5.5 image_generation payload', () => {
-  const payload = buildResponsesImageRequest({
-    prompt: 'Make a clean editorial cover',
-    size: '1824x1024',
-    quality: 'high',
-  });
-
-  assert.equal(RESPONSES_MODEL, 'gpt-5.5');
-  assert.deepEqual(payload, {
-    model: 'gpt-5.5',
-    reasoning: { effort: 'high' },
-    input: [
-      {
-        role: 'user',
-        content: [
-          { type: 'input_text', text: 'Make a clean editorial cover' },
-        ],
-      },
-    ],
-    tools: [
-      {
-        type: 'image_generation',
-        action: 'generate',
-        quality: 'high',
-        size: '1824x1024',
-      },
-    ],
-  });
+test('getActiveBackend returns openai by default', () => {
+  const backend = getActiveBackend();
+  assert.equal(backend.name, 'OpenAI GPT Image 2');
 });
 
-test('extractResponsesImagePayload reads image_generation_call result', () => {
-  const found = extractResponsesImagePayload({
-    output: [
-      { type: 'message', content: [{ type: 'output_text', text: 'done' }] },
-      { type: 'image_generation_call', result: 'abc123==' },
-    ],
-  });
+test('BACKENDS.openai has required methods', () => {
+  const backend = BACKENDS.openai;
+  const imgReq = backend.buildImageRequest({ prompt: 'test', size: '1024x1024', quality: 'high' });
+  assert.equal(imgReq.model, 'gpt-image-2');
+  assert.equal(imgReq.prompt, 'test');
+  assert.equal(imgReq.n, 1);
+  assert.equal(imgReq.size, '1024x1024');
+  assert.equal(imgReq.output_format, 'b64_json');
 
+  const textReq = backend.buildTextRequest({ systemPrompt: 'sys', userText: 'hello' });
+  assert.equal(textReq.model, 'gpt-4o');
+  assert.equal(textReq.messages[0].content, 'sys');
+  assert.equal(textReq.messages[1].content, 'hello');
+});
+
+test('BACKENDS.openai.extractImagePayload reads b64_json', () => {
+  const found = BACKENDS.openai.extractImagePayload({
+    data: [{ b64_json: 'abc123==' }],
+  });
   assert.deepEqual(found, { kind: 'b64', payload: 'abc123==' });
+
+  const notFound = BACKENDS.openai.extractImagePayload({});
+  assert.equal(notFound, null);
 });
 
-test('normalizeSize clamps tiny images to the proxy image_generation minimum', () => {
+test('BACKENDS.seedance has required methods', () => {
+  const backend = BACKENDS.seedance;
+  const imgReq = backend.buildImageRequest({ prompt: 'test', size: '1024x1024' });
+  assert.equal(imgReq.model, 'seedance-2.0');
+  assert.equal(imgReq.prompt, 'test');
+});
+
+test('normalizeSize clamps tiny images to the minimum', () => {
   assert.deepEqual(normalizeSize('256x256'), {
     size: '1024x1024',
     changed: true,
@@ -68,6 +63,5 @@ test('resolveOutputPath keeps generated artifacts in output by default', () => {
 
 test('resolveOutputPath creates a deterministic auto path when output is omitted', () => {
   const resolved = resolveOutputPath('', { defaultBase: 'stage-gate', now: new Date('2026-06-04T04:05:06Z') });
-
   assert.equal(resolved, 'output/stage-gate-20260604-040506.png');
 });

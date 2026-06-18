@@ -1,15 +1,11 @@
 ---
 name: image-gen-sales
-description: "面向美团销售、BD、KA 和销售管理者的通用制图/图片生成 Skill。凡是与销售、BD、KA、经营管理相关的制图需求均可使用，包括但不限于：销售漏斗、区域作战地图/商圈热力图、商机阶段门控、Account Plan、客户旅程、客户分层/象限图、战略屋、业务主流程、鱼骨归因、经营看板、指标因果链、商家谈判图、利润测算图、组品定价分析图、BD拜访材料、招商方案图、团购说服图、销售汇报配图、经营分析图等。触发词：销售漏斗、商圈热力图、区域作战地图、阶段门控、商机推进、Account Plan、大客户作战路线图、客户旅程图、客户分层图、象限图、战略屋、业务作战地图、鱼骨图、归因图、经营看板、数据看板、指标因果链、Metrics DAG、销售作战图、BD作战图、商家谈判图、谈商图、利润测算图、组品定价图、招商方案图、BD拜访材料、商家说服图、团购方案图、经营分析图。不适用于：餐饮营销物料（营销海报、KT板、展架、易拉宝、台卡、传单、朋友圈海报、短视频封面、小程序Banner、美食头图、五连图）、柱状/折线/饼图等精确数据图表、需要零文字错误的正式图、UI/前端页面设计。"
-Tips：该 Skill 核心能力基于 image-gen-pro（from：xuguodong04），重点针对销售场景做了改造。
+description: "面向电商/销售运营、BD、KA 和管理者的通用制图/图片生成 Skill。凡是与销售、BD、KA、经营管理相关的制图需求均可使用，包括但不限于：销售漏斗、区域作战地图/商圈热力图、商机阶段门控、Account Plan、客户旅程、客户分层/象限图、战略屋、业务主流程、鱼骨归因、经营看板、指标因果链、商家谈判图、利润测算图、组品定价分析图、BD拜访材料、招商方案图、销售汇报配图、经营分析图等。触发词：销售漏斗、商圈热力图、区域作战地图、阶段门控、商机推进、Account Plan、大客户作战路线图、客户旅程图、客户分层图、象限图、战略屋、业务作战地图、鱼骨图、归因图、经营看板、数据看板、指标因果链、Metrics DAG、销售作战图、BD作战图、商家谈判图、谈商图、利润测算图、组品定价图、招商方案图、BD拜访材料、经营分析图。不适用于：柱状/折线/饼图等精确数据图表、需要零文字错误的正式图、UI/前端页面设计。"
+Tips：该 Skill 核心能力基于 image-gen-pro，重点针对电商销售场景做了改造，支持多后端（OpenAI GPT Image 2 / Seedance 2.0）。
 
 metadata:
-  skillhub.creator: "wanghao55"
-  skillhub.updater: "wanghao55"
-  skillhub.version: "V2"
-  skillhub.source: "ssh://git@git.sankuai.com/nibfe/skills-collection.git"
-  skillhub.skill_id: "83688"
-  skillhub.high_sensitive: "false"
+  author: "linshideng"
+  version: "V2"
 ---
 
 # 销售经营生图（image-gen-sales）
@@ -17,14 +13,17 @@ metadata:
 > **IRON LAW：每次出图后必须用 image reader 看图质检。**
 > 原因：强结构图和含文字图片容易出现错字、幽灵文字、箭头错误或框线错乱，未质检不能交付。
 
-把销售经营文案、销售复盘材料或管理思路变成一张图。后端使用既有内部代理 `POST /v1/responses`，模型 `gpt-5.5`，生图工具 `image_generation`。
+把销售经营文案、销售复盘材料或管理思路变成一张图。后端通过 `IMAGE_BACKEND` 环境变量选择：
+
+- **openai**（默认）：调用 OpenAI GPT Image 2 API（需配置 `OPENAI_API_KEY`）
+- **seedance**：调用 Seedance 2.0 API（需配置 `SEEDANCE_API_KEY` 和 `SEEDANCE_BASE_URL`）
 
 ## 核心工作流
 
 一个入口脚本 `scripts/imagegen.mjs`，两种模式：
 
 ```bash
-# 两阶段（默认）——先让 gpt-5.5 按场景扩写成精确英文提示词，再生图
+# 两阶段（默认）——先让 LLM 按场景扩写成精确英文提示词，再生图
 node scripts/imagegen.mjs --task "解释 RAG 的检索增强流程" --scene tech-flow -o output/rag.png
 
 # 单阶段——已有成熟提示词时直接生图
@@ -56,7 +55,7 @@ node scripts/imagegen.mjs --prompt "warm off-white poster, ..." --scene cover -o
 ## 场景速查
 
 | 场景 | 用途 | 默认尺寸 | 强结构 |
-|---|---|---:|---|
+|---|---|---|---:|---:|
 | `logo` | LOGO / 图标 | 1024x1024 | 否 |
 | `cover` | 封面图 / 海报 | 1824x1024 | 否 |
 | `infographic` | 信息图 | 1536x1024 | 否 |
@@ -94,29 +93,35 @@ node scripts/imagegen.mjs --prompt "warm off-white poster, ..." --scene cover -o
 ## Gotchas
 
 - 中文多字标签仍可能出现字形错误，强结构图尽量用 2-4 字短标签。
-- 销售经营图不要套工程图逻辑。优先表达“人、钱、资源、决策、商机、指标”的流动和卡点。
-- 内部代理可能超时或限流；脚本失败时会保存 `.prompt.txt`，可稍后重试。
-- 扩写阶段对抽象概念效果好，对“精确复制用户给的文字列表”不如直接单阶段传 `--prompt` 可靠。
-- 小于 `1024x1024` 的尺寸会被自动放大到代理支持的下限；`--size 1600x900` 会被自动纠正为 `1600x1024`。
-- `--background transparent` 作为旧参数兼容保留；Responses 模式下透明背景主要靠 prompt 约束，脚本会自动尝试用 `scripts/remove-bg.py` 去除浅色/棋盘格背景。
+- 销售经营图不要套工程图逻辑。优先表达"人、钱、资源、决策、商机、指标"的流动和卡点。
+- GPT Image 2 可能限流；脚本失败时会保存 `.prompt.txt`，可稍后重试。
+- 扩写阶段对抽象概念效果好，对"精确复制用户给的文字列表"不如直接单阶段传 `--prompt` 可靠。
+- GPT Image 2 尺寸约束：宽高被 16 整除，单边 1024-3840，比例 ≤ 3:1，总像素 655,360 ~ 8,294,400。
+- `--background transparent`：GPT Image 2 不支持透明背景输出；Seedance 2.0 视具体 API 能力而定，提示词中尝试约束。
 
-## 代理配置
+## 后端配置
 
-当前脚本内置既有代理配置：
+当前脚本支持多后端选择，通过环境变量配置：
 
-- 代理基础 URL：`http://10.15.212.158:8080/v1`
-- 端点：`POST /v1/responses`
-- 模型：`gpt-5.5`
-- 图像工具：`{"type":"image_generation","action":"generate"}`
+```bash
+# 默认：OpenAI GPT Image 2（需设置 API Key）
+export OPENAI_API_KEY="sk-..."
+export IMAGE_BACKEND="openai"    # 默认值
 
-Skill 侧只持有代理路由 token；上游 API Key 保留在代理服务中，不在本仓库配置。
+# Seedance 2.0
+export SEEDANCE_API_KEY="..."
+export SEEDANCE_BASE_URL="https://api.seedance.ai/v1"  # 按实际服务地址配置
+export IMAGE_BACKEND="seedance"
+```
+
+详细说明见 `references/setup-and-keys.md`。
 
 ## 视觉风格体系（HTML 兜底方案）
 
 HTML+SVG 截图方案支持 6 种预设风格 + 1 通用兜底，通过 `--style` 参数切换：
 
 | 风格 key | 名称 | 适用场景 | 适合打印 |
-|---|---|---|---|
+|---|---|---|---:|
 | `consulting` | 咨询智库风 | B2B大客户/高层汇报（麦肯锡/BCG风） | ✅ |
 | `bauhaus` | 包豪斯几何风 | 设计敏感型客户（康定斯基/Dieter Rams） | ✅ |
 | `dark-tech` | SaaS深色科技风 | 技术产品/开发者/IT决策者（Vercel/Linear/Stripe） | ❌ |
@@ -150,7 +155,7 @@ node scripts/html-gen.mjs --list-styles
 ## 失败兜底
 
 ```
-Responses 代理调用失败？
+后端生图调用失败？
   ├─ 强结构图 → HTML+SVG 截图（html-gen.mjs）→ 失败则保存 .prompt.txt
   └─ 非结构图 → 保存 .prompt.txt，稍后重试或改用其它生图工具
 ```
@@ -163,8 +168,8 @@ Responses 代理调用失败？
 - `references/scenes.md`：场景的判定与表达要点
 - `references/visual-prompt-playbook.md`：提示词方法论与博客视觉风
 - `references/quality-check.md`：质检清单、重生成策略
-- `references/setup-and-keys.md`：代理配置说明
+- `references/setup-and-keys.md`：后端配置说明
 - `scripts/imagegen.mjs`：入口脚本（两阶段 / 单阶段）
 - `scripts/html-gen.mjs`：HTML+SVG 兜底入口
 - `scripts/scene-presets.mjs`：场景预设（尺寸/背景/系统提示词）
-- `scripts/lib.mjs`：共享工具（代理请求 / 文本解析 / 生图落盘）
+- `scripts/lib.mjs`：共享工具（多后端请求 / 文本解析 / 生图落盘）

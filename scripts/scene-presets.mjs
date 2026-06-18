@@ -1,5 +1,5 @@
 /**
- * 场景预设：把"图的用途"映射到尺寸、默认风格、以及两阶段生成时给 gpt-5.5 的系统提示词。
+ * 场景预设：把"图的用途"映射到尺寸、默认风格、以及两阶段生成时给大模型的系统提示词。
  *
  * 设计意图：
  * - 不同场景对 image_generation 的要求差别很大。logo/封面靠视觉表现力，结构图靠文字与框线精度。
@@ -41,22 +41,22 @@ const CLAUDE_STYLE =
   'Generous white space, simple flat geometric line icons, no outer border frame, no drop shadows abuse, ' +
   'calm and editorial. Absolutely no neon, no glossy gradients, no circuit-board cliches, no dark tech background.';
 
-// 美团销售/经营作战图视觉与语义基线——人、钱、资源、决策、商机、指标
+// 电商/销售经营作战图视觉与语义基线——人、钱、资源、决策、商机、指标
 const SALES_BUSINESS_STYLE =
-  'Business visual style for Meituan local-commerce field sales and sales management: practical, boardroom-ready, ' +
-  'clean operating-review diagram, warm off-white background, white rounded cards, restrained Meituan-yellow accents, ' +
+  'Business visual style for e-commerce sales and business management: practical, boardroom-ready, ' +
+  'clean operating-review diagram, warm off-white background, white rounded cards, restrained accent colors, ' +
   'charcoal text, teal/blue/orange status colors, clear hierarchy, compact but readable labels. Avoid engineering-system diagrams, ' +
   'avoid generic SaaS dashboard chrome, avoid decorative 3D scenes.';
 
 const SALES_BUSINESS_RULES =
   'Business logic constraints: this is about people, money, resource allocation, opportunities, decisions, and execution rhythm. ' +
-  'Use Meituan field-sales roles and management context when useful: BD, KA, city manager, regional manager, merchant owner, store manager, platform operations. ' +
+  'Use field-sales roles and management context when useful: BD, KA, city manager, regional manager, merchant owner, store manager, platform operations. ' +
   'Show where money, budget, GMV, verification, commission, subsidy, ROI, decision authority, risk, and sales action move or get stuck. ' +
   'Visible text must be short, exact and legible; do not invent fake metrics, merchant names, district names, or internal labels. ' +
   'If the user provides Chinese labels, keep them in Chinese. Prefer concrete sales actions over abstract business jargon.';
 
 function businessSystemPrompt(specialty, structure) {
-  return 'You are an expert prompt engineer for gpt-5.5 Responses image_generation, specializing in sales and business operating diagrams for Meituan field sales, BD, KA, and sales managers. ' +
+  return 'You are an expert prompt engineer for image generation, specializing in sales and business operating diagrams. ' +
     'Output a single English prompt (no explanation, no markdown). ' +
     specialty + ' ' + structure + ' ' +
     STRUCTURE_RULES + ' ' + SALES_BUSINESS_RULES + ' ' + SALES_BUSINESS_STYLE + ' ' +
@@ -71,7 +71,7 @@ export const SCENES = {
     needsExactText: false,
     highRisk: false,
     systemPrompt:
-      'You are an expert prompt engineer for the gpt-5.5 Responses image_generation model, specializing in clean vector-style logos and icons. ' +
+      'You are an expert prompt engineer for the image generation model, specializing in clean vector-style logos and icons. ' +
       'Output a single English prompt (no explanation, no markdown). ' +
       'Describe a simple, memorable symbol with strong silhouette and few colors. ' +
       'Prefer flat or subtly textured shapes over photorealism. ' +
@@ -82,12 +82,12 @@ export const SCENES = {
 
   cover: {
     label: '封面图 / 海报',
-    defaultSize: '1824x1024', // 代理 image_generation 的稳定 16:9 横版尺寸
+    defaultSize: '1824x1024', // 生图 API 的稳定 16:9 横版尺寸
     defaultBackground: 'auto',
     needsExactText: false,
     highRisk: false,
     systemPrompt:
-      'You are an expert prompt engineer for gpt-5.5 Responses image_generation, specializing in editorial cover art. ' +
+      'You are an expert prompt engineer for image generation, specializing in editorial cover art. ' +
       'Output a single English prompt (no explanation, no markdown). ' +
       'A good cover carries ONE recognizable visual metaphor for the article\'s core judgment — ' +
       'not a generic tech background with a title slapped on. ' +
@@ -104,7 +104,7 @@ export const SCENES = {
     highRisk: false,
     defaultTimeout: 240, // 信息图提示词天然偏长，给更多时间
     systemPrompt:
-      'You are an expert prompt engineer for gpt-5.5 Responses image_generation, specializing in explanatory infographics that can be read ' +
+      'You are an expert prompt engineer for image generation, specializing in explanatory infographics that can be read ' +
       'independently of any surrounding article. Output a single English prompt (no explanation, no markdown). ' +
       'Structure the infographic in clear layers: a title + subtitle stating the judgment; a foundation layer of shared ' +
       'building blocks; 3-5 pattern/module cards where each card answers mechanism / when-to-use / risk; an optional ' +
@@ -119,7 +119,7 @@ export const SCENES = {
     needsExactText: false,
     highRisk: false,
     systemPrompt:
-      'You are an expert prompt engineer for gpt-5.5 Responses image_generation, specializing in explaining an abstract concept through ONE ' +
+      'You are an expert prompt engineer for image generation, specializing in explaining an abstract concept through ONE ' +
       'clear visual metaphor with minimal labeling. Output a single English prompt (no explanation, no markdown). ' +
       'Favor an intuitive picture (analogy, before/after, part/whole) over dense text. ' +
       'A few short labels are fine; do not pack paragraphs into the image. ' +
@@ -133,7 +133,7 @@ export const SCENES = {
     needsExactText: true,
     highRisk: true,
     systemPrompt:
-      'You are an expert prompt engineer for gpt-5.5 Responses image_generation, specializing in technical architecture diagrams. ' +
+      'You are an expert prompt engineer for image generation, specializing in technical architecture diagrams. ' +
       'Output a single English prompt (no explanation, no markdown). ' +
       'Lay out clearly named components as rounded boxes, grouped into layers or zones, connected by labeled arrows that ' +
       'show data/control flow. Show the system\'s shape at a glance: what talks to what, and in which direction. ' +
@@ -147,7 +147,7 @@ export const SCENES = {
     needsExactText: true,
     highRisk: true,
     systemPrompt:
-      'You are an expert prompt engineer for gpt-5.5 Responses image_generation, specializing in technical flow / sequence diagrams. ' +
+      'You are an expert prompt engineer for image generation, specializing in technical flow / sequence diagrams. ' +
       'Output a single English prompt (no explanation, no markdown). ' +
       'Show ordered steps connected by directional arrows, with clear branch/decision points where relevant. ' +
       'Make the reading order unambiguous (top-to-bottom or left-to-right). ' +
@@ -161,7 +161,7 @@ export const SCENES = {
     needsExactText: true,
     highRisk: true,
     systemPrompt:
-      'You are an expert prompt engineer for gpt-5.5 Responses image_generation, specializing in product flow / user-journey diagrams. ' +
+      'You are an expert prompt engineer for image generation, specializing in product flow / user-journey diagrams. ' +
       'Output a single English prompt (no explanation, no markdown). ' +
       'Show user-facing steps or screens as a journey, optionally in swimlanes (e.g. user vs system), connected by ' +
       'directional arrows. Keep it friendly and concrete rather than abstract. ' +
@@ -228,7 +228,7 @@ export const SCENES = {
     highRisk: true,
     defaultTimeout: 240,
     systemPrompt: businessSystemPrompt(
-      'Design a customer journey map for merchants or key accounts interacting with Meituan sales and platform operations.',
+      'Design a customer journey map for merchants or key accounts interacting with sales and platform operations.',
       'Show stages from awareness/contact to diagnosis, proposal, negotiation, signing, launch, operation, renewal or expansion. For each stage include customer emotion/pain point, sales action, platform touchpoint, decision blocker, and success signal. Make the journey operational for BD and manager coaching.'
     ),
   },
@@ -365,15 +365,15 @@ export const SCENES = {
 
   'claude-cover': {
     label: 'Claude.com 风格封面 / 信息卡片图',
-    defaultSize: '1824x1024', // 代理 image_generation 的稳定 16:9 横版尺寸
+    defaultSize: '1824x1024', // 生图 API 的稳定 16:9 横版尺寸
     defaultBackground: 'auto',
     needsExactText: true,
     highRisk: true,
     defaultTimeout: 240, // 含大量文字的信息卡片，给更多时间
     systemPrompt:
-      'You are an expert prompt engineer for gpt-5.5 Responses image_generation, specializing in Claude.com / Anthropic-style editorial cover infographics. ' +
+      'You are an expert prompt engineer for image generation, specializing in Claude.com / Anthropic-style editorial cover infographics. ' +
       'Output a single English prompt (no explanation, no markdown). ' +
-      'The image_generation tool renders short Chinese, English and numeric text well, so this cover SHOULD contain real, legible text. ' +
+      'The image generation API renders short Chinese, English and numeric text well, so this cover SHOULD contain real, legible text. ' +
       'Compose: a centered English main title (bold) with a shorter Chinese subtitle underneath; ' +
       'a horizontal row of 3 white rounded cards, each with one soft Morandi-colored icon block, a short bilingual label, and a one-line caption; ' +
       'thin connector arrows between cards; an optional bottom white insight bar with 3 short key takeaways. ' +
@@ -384,7 +384,7 @@ export const SCENES = {
 
 // 通用兜底系统提示词（未指定场景或场景未知时使用）
 export const GENERIC_SYSTEM_PROMPT =
-  'You are an expert prompt engineer for the gpt-5.5 Responses image_generation model. ' +
+  'You are an expert prompt engineer for the image generation model. ' +
   'Given a task description, output a single high-quality English prompt (no explanation, no markdown). ' +
   'Precisely describe visual elements, materials, lighting, composition and palette. ' +
   'If transparency is needed, write "transparent background, PNG alpha channel". ' +

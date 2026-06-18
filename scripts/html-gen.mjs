@@ -14,12 +14,12 @@
  *   1. --task（两阶段）：先让大模型根据 task 生成 HTML 代码，再截图
  *   2. --html-file（单阶段）：直接对已有 HTML 截图
  *
- * 环境变量：无。文本生成走内部 Responses 代理。
+ * 文本生成走配置的后端（OpenAI Chat Completions / Seedance）。
  */
 
 import fs from 'fs';
 import path from 'path';
-import { generateText, RESPONSES_MODEL, resolveOutputPath } from './lib.mjs';
+import { generateText, getTextModel, resolveOutputPath } from './lib.mjs';
 import { getScene } from './scene-presets.mjs';
 import { getHtmlSystemPrompt, VISUAL_STYLES, DEFAULT_STYLE, listStyles } from './html-templates.mjs';
 import { htmlToPng, detectRenderer } from './html-to-png.mjs';
@@ -94,7 +94,7 @@ HTML+SVG 兜底生图（浏览器截图）
   --check         仅检测截图能力并退出
   --help, -h      帮助
 
-环境: 内部 Responses 代理（用于大模型调用）, CatDesk 或 Puppeteer (用于截图)
+文本生成: 走配置的后端（通过环境变量 IMAGE_BACKEND 设定）
 `);
 }
 
@@ -109,9 +109,9 @@ function readMaybeFile(inline, file) {
   return (inline || '').trim();
 }
 
-/** 用 Responses 纯文本请求生成 HTML 代码 */
 async function generateHtml(task, systemPrompt) {
-  log(`生成 HTML 代码 (${RESPONSES_MODEL})...`);
+  const textModel = getTextModel();
+  log(`生成 HTML 代码 (${textModel})...`);
   const { content: rawContent, usage } = await generateText({
     systemPrompt,
     userText: task,
@@ -119,17 +119,12 @@ async function generateHtml(task, systemPrompt) {
   });
   let content = rawContent;
   content = content.trim();
-
-  // 去除 markdown 代码围栏
   if (content.startsWith('```')) {
     content = content.replace(/^```(?:html|HTML)?\n?/, '').replace(/\n?```$/, '').trim();
   }
-
-  // 验证是合法 HTML
   if (!content.includes('<html') && !content.includes('<!DOCTYPE') && !content.includes('<body')) {
     throw new Error('模型返回的内容不是有效的 HTML');
   }
-
   return { html: content, usage };
 }
 
@@ -138,7 +133,6 @@ async function main() {
   args.output = resolveOutputPath(args.output, { defaultBase: args.scene || 'html-image' });
   log(`输出路径: ${args.output}`);
 
-  // 检测截图能力
   const renderer = args.renderer || detectRenderer();
   if (!renderer) {
     log('❌ 未检测到可用的截图后端（需要 CatDesk 或 Puppeteer）');
@@ -148,7 +142,6 @@ async function main() {
   }
   log(`截图后端: ${renderer}`);
 
-  // 获取场景配置决定尺寸
   const scene = getScene(args.scene);
   let width = args.width, height = args.height;
   if (!width || !height) {
@@ -162,7 +155,6 @@ async function main() {
   let htmlPath = args.htmlFile;
   let generatedHtml = false;
 
-  // 如果没有现成 HTML，用大模型生成
   if (!htmlPath) {
     const task = readMaybeFile(args.task, args.taskFile);
     if (!task) {
@@ -170,11 +162,9 @@ async function main() {
       process.exit(1);
     }
 
-    // 组装 task（追加上下文）
     let fullTask = task;
     if (args.context) fullTask += '\n\n## 额外上下文\n' + args.context;
 
-    // 获取场景对应的 HTML 系统提示词（含风格注入）
     const styleName = args.style || DEFAULT_STYLE;
     log(`视觉风格: ${styleName} (${VISUAL_STYLES[styleName]?.label || '通用'})`);
     const systemPrompt = getHtmlSystemPrompt(args.scene || 'generic', width, height, styleName);
@@ -182,7 +172,6 @@ async function main() {
     const { html, usage } = await generateHtml(fullTask, systemPrompt);
     log(`✅ HTML 生成完成 (${html.length} 字符, ${usage?.total_tokens || '?'} tokens)`);
 
-    // 写入临时 HTML 文件
     htmlPath = args.output.replace(/\.\w+$/, '.html');
     fs.mkdirSync(path.dirname(htmlPath), { recursive: true });
     fs.writeFileSync(htmlPath, html, 'utf-8');
@@ -190,7 +179,6 @@ async function main() {
     generatedHtml = true;
   }
 
-  // 截图
   log(`截图中 (${width}x${height}, wait=${args.wait}ms)...`);
   const result = await htmlToPng({
     input: htmlPath,
@@ -212,13 +200,12 @@ async function main() {
   const elapsed = ((Date.now() - start) / 1000).toFixed(1);
   log(`✅ PNG 已保存: ${args.output} (${(result.bytes / 1024).toFixed(0)} KB, ${elapsed}s)`);
 
-  // 输出结构化结果
   console.log(JSON.stringify({
     success: true,
     output: args.output,
     html_file: htmlPath,
-    backend: 'responses-proxy',
-    model: RESPONSES_MODEL,
+    backend: process.env.IMAGE_BACKEND || 'openai',
+    model: getTextModel(),
     renderer: result.renderer,
     scene: args.scene || null,
     style: args.style || DEFAULT_STYLE,
@@ -227,8 +214,6 @@ async function main() {
     elapsed_seconds: parseFloat(elapsed),
     mode: 'html-fallback',
   }));
-
-  // 注意：不删除 HTML 文件，保留供用户查看/调整
 }
 
 main().catch(err => {

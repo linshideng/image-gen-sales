@@ -405,7 +405,7 @@ const HTML_COMMON_REQUIREMENTS = [
 
 const HTML_SALES_COMMON = [
   HTML_COMMON_REQUIREMENTS,
-  '- Business context: Meituan local-commerce field sales, BD, KA, city manager, regional manager, merchant owner, store manager, platform operations',
+  '- Business context: e-commerce sales, BD, KA, city manager, regional manager, merchant owner, store manager, platform operations',
   '- Emphasize people, money, resources, opportunity status, decision authority, risk, sales action, and operating cadence',
   '- Do not invent fake merchant names, districts, metrics, or internal labels when the user did not provide them',
   '- Prefer boardroom-ready operating-review graphics over engineering architecture diagrams',
